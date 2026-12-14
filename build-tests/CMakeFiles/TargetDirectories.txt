@@ -1,4 +1,0 @@
-/home/antigravity/OpenMultibandDynamics/build-tests/CMakeFiles/DSPTests.dir
-/home/antigravity/OpenMultibandDynamics/build-tests/CMakeFiles/test.dir
-/home/antigravity/OpenMultibandDynamics/build-tests/CMakeFiles/edit_cache.dir
-/home/antigravity/OpenMultibandDynamics/build-tests/CMakeFiles/rebuild_cache.dir
