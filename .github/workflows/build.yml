@@ -30,7 +30,7 @@ jobs:
           cmake --build build --target OpenMultibandDynamics_VST3 OpenMultibandDynamics_Standalone
 
   build-macos-universal:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
