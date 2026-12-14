@@ -1,0 +1,63 @@
+name: Build OpenMultibandDynamics (macOS Universal VST3/AU & Linux)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-and-build-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux JUCE dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libfreetype6-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libfontconfig1-dev
+
+      - name: Configure & Run DSP Unit Tests
+        run: |
+          cmake -B build-tests -G Ninja -DBUILD_PLUGIN=OFF -DBUILD_TESTS=ON
+          cmake --build build-tests
+          ctest --test-dir build-tests --output-on-failure
+
+      - name: Build VST3 & Standalone (Linux)
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target OpenMultibandDynamics_VST3 OpenMultibandDynamics_Standalone
+
+  build-macos-universal:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure CMake (macOS Universal arm64 + x86_64)
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="11.0"
+
+      - name: Run DSP Unit Tests
+        run: |
+          cmake --build build --target DSPTests
+          ctest --test-dir build --output-on-failure
+
+      - name: Build macOS VST3, AU, and Standalone
+        run: |
+          cmake --build build --target OpenMultibandDynamics_VST3 OpenMultibandDynamics_AU OpenMultibandDynamics_Standalone
+
+      - name: Package macOS Plugins
+        run: |
+          mkdir -p dist
+          cp -R build/OpenMultibandDynamics_artefacts/Release/VST3/OpenMultibandDynamics.vst3 dist/
+          cp -R build/OpenMultibandDynamics_artefacts/Release/AU/OpenMultibandDynamics.component dist/
+
+      - name: Upload macOS VST3 & AU Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenMultibandDynamics-macOS-Universal
+          path: dist/

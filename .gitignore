@@ -1,0 +1,21 @@
+# Build directories
+build/
+cmake-build-*/
+out/
+_deps/
+
+# IDE & OS files
+.DS_Store
+*.xcuserstate
+xcuserdata/
+.vscode/
+.idea/
+
+# Compiled binaries & plugin bundles
+*.vst3
+*.component
+*.a
+*.so
+*.dylib
+*.o
+*.obj

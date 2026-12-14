@@ -1,0 +1,19 @@
+OpenMultibandDynamics — Open-Source Pedagogical 5-Band Multiband Compressor/Expander
+Copyright (C) 2026 Manuel J. Camargo P. & OpenAudioEducation Contributors
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License v3.0 for details:
+https://www.gnu.org/licenses/gpl-3.0.html
+
+Third-Party & Conceptual Credits:
+- Built with the JUCE framework (https://juce.com/) under GPLv3.
+- VST3 SDK technology by Steinberg Media Technologies GmbH.
+- Workflow and parameter architecture inspired conceptually by Multiband Dynamics
+  in Fender Studio Pro (PreSonus / Fender). No proprietary code or assets are used.
