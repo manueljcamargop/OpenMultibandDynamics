@@ -56,7 +56,7 @@ if(BUILD_PLUGIN)
     endif()
 
     juce_add_plugin(OpenMultibandDynamics
-        COMPANY_NAME "OpenAudioEducation"
+        COMPANY_NAME "Don - Key Audio"
         IS_SYNTH FALSE
         NEEDS_MIDI_INPUT FALSE
         NEEDS_MIDI_OUTPUT FALSE

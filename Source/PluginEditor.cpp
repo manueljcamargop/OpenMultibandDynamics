@@ -9,10 +9,10 @@ OpenMultibandDynamicsEditor::OpenMultibandDynamicsEditor(OpenMultibandDynamicsPr
 {
     setLookAndFeel(&lookAndFeel);
 
-    // Title
-    titleLabel.setText("OpenMultibandDynamics  |  5-Band Pedagogical Compressor/Expander",
+    // Brand & Title (Don - Key Audio)
+    titleLabel.setText("DON - KEY  A U D I O   |   OpenMultibandDynamics",
                        juce::dontSendNotification);
-    titleLabel.setFont(juce::FontOptions(14.5f, juce::Font::bold));
+    titleLabel.setFont(juce::FontOptions("Montserrat", 14.5f, juce::Font::bold));
     titleLabel.setColour(juce::Label::textColourId, OpenMultibandUI::Colors::textPrimary);
     addAndMakeVisible(titleLabel);
 
@@ -32,8 +32,8 @@ OpenMultibandDynamicsEditor::OpenMultibandDynamicsEditor(OpenMultibandDynamicsPr
     auto& apvts = processor.getAPVTS();
 
     // Global Toggles
-    autoSpeedBtn.setColour(juce::ToggleButton::tickColourId, OpenMultibandUI::Colors::accentCyan);
-    editAllRelBtn.setColour(juce::ToggleButton::tickColourId, OpenMultibandUI::Colors::accentAmber);
+    autoSpeedBtn.setColour(juce::ToggleButton::tickColourId, OpenMultibandUI::Colors::accentOrange);
+    editAllRelBtn.setColour(juce::ToggleButton::tickColourId, OpenMultibandUI::Colors::accentCyan);
     meteringBtn.setColour(juce::ToggleButton::tickColourId, OpenMultibandUI::Colors::boostGreen);
 
     addAndMakeVisible(autoSpeedBtn);

@@ -90,8 +90,8 @@ public:
                 curve.lineTo(px, py);
         }
 
-        const auto curveCol = (bp.ratio > 1.01) ? Colors::accentCyan
-                            : (bp.ratio < 0.99) ? Colors::accentAmber
+        const auto curveCol = (bp.ratio > 1.01) ? Colors::accentOrange
+                            : (bp.ratio < 0.99) ? Colors::accentCyan
                                                 : Colors::textPrimary;
         g.setColour(curveCol);
         g.strokePath(curve, juce::PathStrokeType(2.2f));

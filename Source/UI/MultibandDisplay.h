@@ -113,7 +113,7 @@ public:
             // Highlight selected band
             if (b == selectedBand)
             {
-                g.setColour(Colors::accentCyan.withAlpha(0.08f));
+                g.setColour(Colors::accentOrange.withAlpha(0.08f));
                 g.fillRect(bandRect);
             }
 
@@ -153,7 +153,7 @@ public:
             g.drawHorizontalLine(static_cast<int>(lowTY), x0 + 2.0f, x1 - 2.0f);
 
             // Band label at top
-            g.setColour(b == selectedBand ? Colors::accentCyan : Colors::textPrimary);
+            g.setColour(b == selectedBand ? Colors::accentOrange : Colors::textPrimary);
             g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
             g.drawText(OpenMultibandDynamicsProcessor::kBandShortNames[static_cast<size_t>(b)],
                        static_cast<int>(x0), static_cast<int>(plot.getY()) + 4,

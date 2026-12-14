@@ -7,14 +7,15 @@ namespace OpenMultibandUI
 
 struct Colors
 {
-    static inline const juce::Colour bgMain       { 0xFF14161B };
-    static inline const juce::Colour bgPanel      { 0xFF1E222A };
-    static inline const juce::Colour bgCard       { 0xFF252A34 };
-    static inline const juce::Colour border       { 0xFF343B48 };
-    static inline const juce::Colour textPrimary  { 0xFFF1F5F9 };
+    static inline const juce::Colour bgMain       { 0xFF12141A }; // Carbón Estudio
+    static inline const juce::Colour bgPanel      { 0xFF181B23 }; // Matte dark panel
+    static inline const juce::Colour bgCard       { 0xFF1F232E }; // Subtle elevated surface
+    static inline const juce::Colour border       { 0xFF2B303E }; // Thin 1px hairline border
+    static inline const juce::Colour textPrimary  { 0xFFFFFFFF }; // Blanco Puro
     static inline const juce::Colour textMuted    { 0xFF94A3B8 };
-    static inline const juce::Colour accentCyan   { 0xFF38BDF8 };
-    static inline const juce::Colour accentAmber  { 0xFFFBBF24 };
+    static inline const juce::Colour accentOrange { 0xFFF97316 }; // Naranja Señal (Primario)
+    static inline const juce::Colour accentCyan   { 0xFF38BDF8 }; // Azul Eléctrico (Secundario)
+    static inline const juce::Colour accentAmber  { 0xFFF97316 }; // Alias to Naranja Señal
     static inline const juce::Colour attenRed     { 0xFFF87171 };
     static inline const juce::Colour boostGreen   { 0xFF34D399 };
     static inline const juce::Colour soloYellow   { 0xFFFACC15 };
@@ -26,6 +27,7 @@ class PedagogicalLookAndFeel : public juce::LookAndFeel_V4
 public:
     PedagogicalLookAndFeel()
     {
+        setDefaultSansSerifTypefaceName("Inter");
         setColour(juce::ResizableWindow::backgroundColourId, Colors::bgMain);
         setColour(juce::Label::textColourId, Colors::textPrimary);
         setColour(juce::ComboBox::backgroundColourId, Colors::bgCard);
@@ -33,7 +35,7 @@ public:
         setColour(juce::ComboBox::outlineColourId, Colors::border);
         setColour(juce::PopupMenu::backgroundColourId, Colors::bgPanel);
         setColour(juce::PopupMenu::textColourId, Colors::textPrimary);
-        setColour(juce::PopupMenu::highlightedBackgroundColourId, Colors::accentCyan.withAlpha(0.25f));
+        setColour(juce::PopupMenu::highlightedBackgroundColourId, Colors::accentOrange.withAlpha(0.25f));
     }
 
     void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
@@ -53,7 +55,7 @@ public:
 
         // Active value arc
         const auto accent = slider.findColour(juce::Slider::rotarySliderFillColourId);
-        const auto activeCol = accent.isOpaque() ? accent : Colors::accentCyan;
+        const auto activeCol = accent.isOpaque() ? accent : Colors::accentOrange;
 
         juce::Path valArc;
         valArc.addCentredArc(cx, cy, radius, radius, 0.0f, rotaryStartAngle, angle, true);
