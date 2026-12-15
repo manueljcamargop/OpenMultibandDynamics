@@ -53,8 +53,8 @@ jobs:
       - name: Package macOS Plugins
         run: |
           mkdir -p dist
-          cp -R build/OpenMultibandDynamics_artefacts/Release/VST3/OpenMultibandDynamics.vst3 dist/
-          cp -R build/OpenMultibandDynamics_artefacts/Release/AU/OpenMultibandDynamics.component dist/
+          cp -R "build/OpenMultibandDynamics_artefacts/Release/VST3/Don - Key Multi Comp.vst3" dist/
+          cp -R "build/OpenMultibandDynamics_artefacts/Release/AU/Don - Key Multi Comp.component" dist/
 
       - name: Upload macOS VST3 & AU Artifacts
         uses: actions/upload-artifact@v4

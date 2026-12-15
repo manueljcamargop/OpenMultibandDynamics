@@ -36,13 +36,19 @@ public:
         g.setColour(Colors::border);
         g.drawRoundedRectangle(bounds, 6.0f, 1.0f);
 
-        const auto plot = bounds.reduced(12.0f).withTrimmedBottom(22.0f).withTrimmedTop(16.0f);
+        const auto plot = bounds.reduced(12.0f).withTrimmedBottom(22.0f).withTrimmedTop(22.0f);
 
-        // Title
+        // Deep inset for curve plot (#0D1017)
+        g.setColour(Colors::bgInset);
+        g.fillRoundedRectangle(plot, 4.0f);
+        g.setColour(Colors::border);
+        g.drawRoundedRectangle(plot, 4.0f, 1.0f);
+
+        // Title (Montserrat Bold)
         g.setColour(Colors::textPrimary);
-        g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
-        g.drawText("Dynamics Transfer Curve - " + OpenMultibandDynamicsProcessor::kBandNames[static_cast<size_t>(selectedBand)],
-                   static_cast<int>(bounds.getX()) + 12, static_cast<int>(bounds.getY()) + 4,
+        g.setFont(headingFont(12.0f));
+        g.drawText("TRANSFER CURVE  -  " + OpenMultibandDynamicsProcessor::kBandNames[static_cast<size_t>(selectedBand)].toUpperCase(),
+                   static_cast<int>(bounds.getX()) + 12, static_cast<int>(bounds.getY()) + 6,
                    static_cast<int>(bounds.getWidth()) - 24, 16, juce::Justification::left);
 
         // Read selected band parameters
@@ -55,12 +61,12 @@ public:
         bp.ratio           = *apvts.getRawParameterValue(OpenMultibandDynamicsProcessor::bandParamId(selectedBand, "ratio"));
         bp.gainDb          = *apvts.getRawParameterValue(OpenMultibandDynamicsProcessor::bandParamId(selectedBand, "gain"));
 
-        // Grid (-60 to 0 dB)
+        // Grid (-60 to 0 dB) in #1F2737
         for (float db = -60.0f; db <= 0.0f; db += 15.0f)
         {
             const float x = dbToX(db, plot);
             const float y = dbToY(db, plot);
-            g.setColour(Colors::border.withAlpha(0.35f));
+            g.setColour(Colors::gridPrimary);
             g.drawVerticalLine(static_cast<int>(x), plot.getY(), plot.getBottom());
             g.drawHorizontalLine(static_cast<int>(y), plot.getX(), plot.getRight());
         }
@@ -71,8 +77,8 @@ public:
         g.setColour(Colors::accentCyan.withAlpha(0.08f));
         g.fillRect(xLow, plot.getY(), std::max(1.0f, xHigh - xLow), plot.getHeight());
 
-        // 1:1 Reference Diagonal
-        g.setColour(Colors::textMuted.withAlpha(0.35f));
+        // 1:1 Reference Diagonal (#374357)
+        g.setColour(Colors::gridSecondary);
         g.drawLine(plot.getX(), plot.getBottom(), plot.getRight(), plot.getY(), 1.0f);
 
         // Transfer Curve Path
@@ -122,7 +128,7 @@ public:
             desc = "Linear 1:1 (No dynamic processing, linear Gain = " + juce::String(bp.gainDb, 1) + " dB)";
 
         g.setColour(Colors::textMuted);
-        g.setFont(juce::FontOptions(11.0f));
+        g.setFont(uiFont(11.0f));
         g.drawFittedText(desc,
                          static_cast<int>(bounds.getX()) + 10, static_cast<int>(bounds.getBottom()) - 20,
                          static_cast<int>(bounds.getWidth()) - 20, 16, juce::Justification::centred, 1);

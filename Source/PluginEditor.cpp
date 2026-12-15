@@ -9,12 +9,21 @@ OpenMultibandDynamicsEditor::OpenMultibandDynamicsEditor(OpenMultibandDynamicsPr
 {
     setLookAndFeel(&lookAndFeel);
 
-    // Brand & Title (Don - Key Audio)
-    titleLabel.setText("DON - KEY  A U D I O   |   OpenMultibandDynamics",
-                       juce::dontSendNotification);
-    titleLabel.setFont(juce::FontOptions("Montserrat", 14.5f, juce::Font::bold));
+    // Brand Logo (Flat 2D, no box/border) + 2-Line Header Title
+    logoButton.onClick = [this]() { creditsOverlay.show(); };
+    addAndMakeVisible(logoButton);
+
+    titleLabel.setText("Don - Key Multi Comp", juce::dontSendNotification);
+    titleLabel.setFont(OpenMultibandUI::headingFont(15.5f));
     titleLabel.setColour(juce::Label::textColourId, OpenMultibandUI::Colors::textPrimary);
+    titleLabel.setJustificationType(juce::Justification::bottomLeft);
     addAndMakeVisible(titleLabel);
+
+    authorLabel.setText("By Manuel Camargo", juce::dontSendNotification);
+    authorLabel.setFont(OpenMultibandUI::uiFont(11.5f, true));
+    authorLabel.setColour(juce::Label::textColourId, OpenMultibandUI::Colors::accentOrange);
+    authorLabel.setJustificationType(juce::Justification::topLeft);
+    addAndMakeVisible(authorLabel);
 
     // Presets
     for (int i = 0; i < processor.getNumPrograms(); ++i)
@@ -54,25 +63,38 @@ OpenMultibandDynamicsEditor::OpenMultibandDynamicsEditor(OpenMultibandDynamicsPr
 
     // Mix Knob
     mixSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    mixSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 52, 18);
+    mixSlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 52, 22);
     mixSlider.setColour(juce::Slider::textBoxTextColourId, OpenMultibandUI::Colors::textPrimary);
-    mixSlider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    mixSlider.setColour(juce::Slider::textBoxBackgroundColourId, OpenMultibandUI::Colors::bgCard);
+    mixSlider.setColour(juce::Slider::textBoxOutlineColourId, OpenMultibandUI::Colors::border);
     addAndMakeVisible(mixSlider);
-    mixLabel.setText("Mix", juce::dontSendNotification);
-    mixLabel.setFont(juce::FontOptions(11.5f, juce::Font::bold));
-    mixLabel.setColour(juce::Label::textColourId, OpenMultibandUI::Colors::textMuted);
+
+    mixLabel.setText("MIX", juce::dontSendNotification);
+    mixLabel.setFont(OpenMultibandUI::technicalFont(10.5f));
+    mixLabel.setColour(juce::Label::textColourId, OpenMultibandUI::Colors::accentCyan);
+    mixLabel.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(mixLabel);
     mixAtt = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(apvts, "mix", mixSlider);
+
+    // Credits Button
+    creditsBtn.setButtonText("CREDITS");
+    creditsBtn.setColour(juce::TextButton::buttonColourId, OpenMultibandUI::Colors::bgCard);
+    creditsBtn.setColour(juce::TextButton::buttonOnColourId, OpenMultibandUI::Colors::accentCyan);
+    creditsBtn.setColour(juce::TextButton::textColourOffId, OpenMultibandUI::Colors::accentCyan);
+    creditsBtn.setTooltip("Show Don - Key Audio credits and license");
+    creditsBtn.onClick = [this]() { creditsOverlay.show(); };
+    addAndMakeVisible(creditsBtn);
 
     // Main Panels
     multibandDisplay.onBandSelected = [this](int band) { selectBand(band); };
     addAndMakeVisible(multibandDisplay);
     addAndMakeVisible(transferCurveDisplay);
     addAndMakeVisible(bandControlPanel);
+    addChildComponent(creditsOverlay);
 
-    setSize(940, 620);
+    setSize(1160, 660);
     setResizable(true, true);
-    setResizeLimits(800, 540, 1400, 900);
+    setResizeLimits(1120, 580, 1480, 940);
 
     startTimerHz(30);
 }
@@ -98,38 +120,64 @@ void OpenMultibandDynamicsEditor::timerCallback()
 
 void OpenMultibandDynamicsEditor::paint(juce::Graphics& g)
 {
+    // Main body background (#151A24)
     g.fillAll(OpenMultibandUI::Colors::bgMain);
+
+    // Deep header strip (#0D1017) separated by 1px border (#2B3548)
+    g.setColour(OpenMultibandUI::Colors::bgHeader);
+    g.fillRect(0, 0, getWidth(), 68);
+
+    g.setColour(OpenMultibandUI::Colors::border);
+    g.drawHorizontalLine(68, 0.0f, static_cast<float>(getWidth()));
 }
 
 void OpenMultibandDynamicsEditor::resized()
 {
-    auto area = getLocalBounds().reduced(10);
+    // Header area (68px tall, generous negative space matching Opto Comp)
+    auto header = getLocalBounds().removeFromTop(68).reduced(16, 10);
 
-    // Top Bar (44px)
-    auto topBar = area.removeFromTop(44);
-    titleLabel.setBounds(topBar.removeFromLeft(360));
-    presetBox.setBounds(topBar.removeFromLeft(180).reduced(4, 8));
+    // Left: Flat 2D Logo + 2-line Title/Author + Preset selector
+    logoButton.setBounds(header.removeFromLeft(50).withSizeKeepingCentre(48, 48));
+    header.removeFromLeft(10);
 
-    auto rightControls = topBar;
-    mixLabel.setBounds(rightControls.removeFromRight(28));
+    auto brandText = header.removeFromLeft(168);
+    titleLabel.setBounds(brandText.removeFromTop(25));
+    authorLabel.setBounds(brandText);
+
+    header.removeFromLeft(10);
+    presetBox.setBounds(header.removeFromLeft(168).withSizeKeepingCentre(168, 32));
+
+    // Right: Uniform 32px Opto-style header buttons, range selectors, Mix, Credits
+    auto rightControls = header;
+    creditsBtn.setBounds(rightControls.removeFromRight(84).withSizeKeepingCentre(84, 32));
+    rightControls.removeFromRight(6);
     mixSlider.setBounds(rightControls.removeFromRight(92));
-    rangeHighBox.setBounds(rightControls.removeFromRight(76).reduced(2, 8));
-    rangeLowBox.setBounds(rightControls.removeFromRight(80).reduced(2, 8));
-    meteringBtn.setBounds(rightControls.removeFromRight(68).reduced(2, 8));
-    editAllRelBtn.setBounds(rightControls.removeFromRight(80).reduced(2, 8));
-    autoSpeedBtn.setBounds(rightControls.removeFromRight(82).reduced(2, 8));
+    mixLabel.setBounds(rightControls.removeFromRight(28));
+    rightControls.removeFromRight(6);
+    rangeHighBox.setBounds(rightControls.removeFromRight(72).withSizeKeepingCentre(72, 32));
+    rightControls.removeFromRight(4);
+    rangeLowBox.setBounds(rightControls.removeFromRight(78).withSizeKeepingCentre(78, 32));
+    rightControls.removeFromRight(6);
+    meteringBtn.setBounds(rightControls.removeFromRight(92).withSizeKeepingCentre(92, 32));
+    rightControls.removeFromRight(4);
+    editAllRelBtn.setBounds(rightControls.removeFromRight(110).withSizeKeepingCentre(110, 32));
+    rightControls.removeFromRight(4);
+    autoSpeedBtn.setBounds(rightControls.removeFromRight(100).withSizeKeepingCentre(100, 32));
 
-    area.removeFromTop(8);
+    // Main Body (#151A24) below the 1px separator
+    auto body = getLocalBounds().withTrimmedTop(69).reduced(12, 10);
 
     // Global 5-Band Display (top 48%)
-    const int displayHeight = static_cast<int>(area.getHeight() * 0.48f);
-    multibandDisplay.setBounds(area.removeFromTop(displayHeight));
+    const int displayHeight = static_cast<int>(body.getHeight() * 0.48f);
+    multibandDisplay.setBounds(body.removeFromTop(displayHeight));
 
-    area.removeFromTop(8);
+    body.removeFromTop(10);
 
     // Bottom Section: Transfer Curve (42%) + Band Controls (58%)
-    const int curveWidth = static_cast<int>(area.getWidth() * 0.42f);
-    transferCurveDisplay.setBounds(area.removeFromLeft(curveWidth));
-    area.removeFromLeft(8);
-    bandControlPanel.setBounds(area);
+    const int curveWidth = static_cast<int>(body.getWidth() * 0.42f);
+    transferCurveDisplay.setBounds(body.removeFromLeft(curveWidth));
+    body.removeFromLeft(10);
+    bandControlPanel.setBounds(body);
+
+    creditsOverlay.setBounds(getLocalBounds());
 }

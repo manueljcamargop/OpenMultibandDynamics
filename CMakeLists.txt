@@ -66,9 +66,15 @@ if(BUILD_PLUGIN)
         PLUGIN_MANUFACTURER_CODE Oaed
         PLUGIN_CODE Ombd
         FORMATS ${PLUGIN_FORMATS}
-        PRODUCT_NAME "OpenMultibandDynamics"
-        BUNDLE_ID "org.openaudioeducation.openmultibanddynamics"
+        PRODUCT_NAME "Don - Key Multi Comp"
+        BUNDLE_ID "com.donkeyaudio.multicomp"
     )
+
+    juce_add_binary_data(OpenMultibandAssets
+        SOURCES
+            assets/don-key-audio-logo.png
+    )
+    set_target_properties(OpenMultibandAssets PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
     target_sources(OpenMultibandDynamics
         PRIVATE
@@ -80,11 +86,13 @@ if(BUILD_PLUGIN)
             Source/UI/TransferCurveDisplay.h
             Source/UI/BandControlPanel.h
             Source/UI/PedagogicalLookAndFeel.h
+            Source/UI/CreditsOverlay.h
     )
 
     target_link_libraries(OpenMultibandDynamics
         PRIVATE
             OpenMultibandDSP
+            OpenMultibandAssets
             juce::juce_audio_utils
             juce::juce_dsp
         PUBLIC

@@ -19,7 +19,7 @@ public:
         : processor(p)
     {
         const std::array<juce::String, 6> titles = {
-            "Low Thresh", "High Thresh", "Ratio", "Gain", "Attack", "Release"
+            "LOW THRESH", "HIGH THRESH", "RATIO", "GAIN", "ATTACK", "RELEASE"
         };
         const std::array<juce::String, 6> suffixes = {
             "low_thresh", "high_thresh", "ratio", "gain", "attack", "release"
@@ -31,9 +31,10 @@ public:
             k.suffix = suffixes[i];
 
             k.slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-            k.slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 72, 18);
+            k.slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 70, 22);
             k.slider.setColour(juce::Slider::textBoxTextColourId, Colors::textPrimary);
-            k.slider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+            k.slider.setColour(juce::Slider::textBoxBackgroundColourId, Colors::bgCard);
+            k.slider.setColour(juce::Slider::textBoxOutlineColourId, Colors::border);
 
             k.slider.onDragStart = [this, i]()
             {
@@ -52,8 +53,8 @@ public:
 
             k.label.setText(titles[i], juce::dontSendNotification);
             k.label.setJustificationType(juce::Justification::centred);
-            k.label.setFont(juce::FontOptions(11.5f, juce::Font::bold));
-            k.label.setColour(juce::Label::textColourId, Colors::textMuted);
+            k.label.setFont(technicalFont(10.5f));
+            k.label.setColour(juce::Label::textColourId, Colors::accentCyan);
 
             addAndMakeVisible(k.slider);
             addAndMakeVisible(k.label);

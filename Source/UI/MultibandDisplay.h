@@ -69,7 +69,7 @@ public:
     void paint(juce::Graphics& g) override
     {
         const auto bounds = getLocalBounds().toFloat();
-        g.setColour(Colors::bgPanel);
+        g.setColour(Colors::bgInset);
         g.fillRoundedRectangle(bounds, 6.0f);
         g.setColour(Colors::border);
         g.drawRoundedRectangle(bounds, 6.0f, 1.0f);
@@ -79,18 +79,19 @@ public:
         const float highDb = processor.getMeterRangeHighDb();
         const bool metering = processor.isMeteringEnabled();
 
-        // Draw subtle dB grid lines
-        g.setFont(juce::FontOptions(10.0f));
+        // Draw subtle dB grid lines (#1F2737 / #374357)
+        g.setFont(uiFont(10.0f));
         for (float db = -120.0f; db <= 12.0f; db += 12.0f)
         {
             if (db < lowDb || db > highDb)
                 continue;
             const float y = dbToY(db, plot, lowDb, highDb);
-            g.setColour(Colors::border.withAlpha(0.35f));
+            g.setColour(db == 0.0f ? Colors::gridSecondary : Colors::gridPrimary);
             g.drawHorizontalLine(static_cast<int>(y), plot.getX(), plot.getRight());
-            g.setColour(Colors::textMuted.withAlpha(0.7f));
+            g.setColour(Colors::textMuted.withAlpha(0.8f));
+            const int labelY = std::max(static_cast<int>(plot.getY()) + 2, static_cast<int>(y) - 12);
             g.drawText(juce::String(static_cast<int>(db)) + " dB",
-                       static_cast<int>(plot.getX()) + 4, static_cast<int>(y) - 12, 42, 12,
+                       static_cast<int>(plot.getX()) + 4, labelY, 42, 12,
                        juce::Justification::left);
         }
 
@@ -152,9 +153,9 @@ public:
             g.setColour(Colors::accentCyan.withAlpha(b == selectedBand ? 0.85f : 0.40f));
             g.drawHorizontalLine(static_cast<int>(lowTY), x0 + 2.0f, x1 - 2.0f);
 
-            // Band label at top
+            // Band label at top (wide-tracked technical typography)
             g.setColour(b == selectedBand ? Colors::accentOrange : Colors::textPrimary);
-            g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
+            g.setFont(technicalFont(12.5f));
             g.drawText(OpenMultibandDynamicsProcessor::kBandShortNames[static_cast<size_t>(b)],
                        static_cast<int>(x0), static_cast<int>(plot.getY()) + 4,
                        static_cast<int>(x1 - x0), 18, juce::Justification::centred);
@@ -165,14 +166,14 @@ public:
         {
             const float cx = edgesX[static_cast<size_t>(i + 1)];
             const bool active = (draggedXover == i);
-            g.setColour(active ? Colors::accentAmber : Colors::border.brighter(0.5f));
+            g.setColour(active ? Colors::accentAmber : Colors::gridSecondary);
             g.drawVerticalLine(static_cast<int>(cx), plot.getY(), plot.getBottom());
 
             const float f = xovers[static_cast<size_t>(i)];
             const juce::String fStr = (f >= 1000.0f) ? juce::String(f / 1000.0f, 2) + "k"
                                                      : juce::String(static_cast<int>(f)) + " Hz";
             g.setColour(Colors::textMuted);
-            g.setFont(juce::FontOptions(10.5f));
+            g.setFont(uiFont(10.5f));
             g.drawText(fStr, static_cast<int>(cx) - 26, static_cast<int>(plot.getBottom()) + 2,
                        52, 14, juce::Justification::centred);
         }
@@ -239,7 +240,7 @@ public:
 private:
     juce::Rectangle<float> getPlotArea() const noexcept
     {
-        return getLocalBounds().toFloat().reduced(8.0f, 8.0f).withTrimmedBottom(42.0f);
+        return getLocalBounds().toFloat().reduced(8.0f, 8.0f).withTrimmedBottom(46.0f);
     }
 
     std::array<float, 4> getCrossoverFreqs() const noexcept
@@ -283,21 +284,21 @@ private:
             edgesX[static_cast<size_t>(i + 1)] = freqToX(xovers[static_cast<size_t>(i)], plot);
         edgesX[5] = plot.getRight();
 
-        const int btnY = static_cast<int>(plot.getBottom()) + 18;
+        const int btnY = static_cast<int>(plot.getBottom()) + 19;
         for (int b = 0; b < 5; ++b)
         {
             const float x0 = edgesX[static_cast<size_t>(b)];
             const float x1 = edgesX[static_cast<size_t>(b + 1)];
             const int cx = static_cast<int>((x0 + x1) * 0.5f);
-            const int bw = 22;
-            const int gap = 3;
+            const int bw = 24;
+            const int gap = 4;
             const int totalW = bw * 3 + gap * 2;
             const int startX = cx - totalW / 2;
 
             auto& ctrl = bandButtons[static_cast<size_t>(b)];
-            ctrl.mute.setBounds(startX, btnY, bw, 20);
-            ctrl.solo.setBounds(startX + bw + gap, btnY, bw, 20);
-            ctrl.bypass.setBounds(startX + (bw + gap) * 2, btnY, bw, 20);
+            ctrl.mute.setBounds(startX, btnY, bw, 22);
+            ctrl.solo.setBounds(startX + bw + gap, btnY, bw, 22);
+            ctrl.bypass.setBounds(startX + (bw + gap) * 2, btnY, bw, 22);
         }
     }
 

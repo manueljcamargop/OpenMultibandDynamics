@@ -6,6 +6,7 @@
 #include "UI/MultibandDisplay.h"
 #include "UI/TransferCurveDisplay.h"
 #include "UI/BandControlPanel.h"
+#include "UI/CreditsOverlay.h"
 
 class OpenMultibandDynamicsEditor : public juce::AudioProcessorEditor,
                                     private juce::Timer
@@ -25,18 +26,21 @@ private:
     OpenMultibandUI::PedagogicalLookAndFeel lookAndFeel;
 
     // Top bar controls
+    OpenMultibandUI::LogoButton logoButton;
     juce::Label titleLabel;
+    juce::Label authorLabel;
     juce::ComboBox presetBox;
 
-    juce::ToggleButton autoSpeedBtn { "Auto Speed" };
-    juce::ToggleButton editAllRelBtn { "Edit All Rel" };
-    juce::ToggleButton meteringBtn { "Metering" };
+    juce::ToggleButton autoSpeedBtn { "AUTO SPEED" };
+    juce::ToggleButton editAllRelBtn { "EDIT ALL REL" };
+    juce::ToggleButton meteringBtn { "METERING" };
 
     juce::ComboBox rangeLowBox;
     juce::ComboBox rangeHighBox;
 
     juce::Slider mixSlider;
     juce::Label mixLabel;
+    juce::TextButton creditsBtn { "Credits" };
 
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> autoSpeedAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> editAllRelAtt;
@@ -49,6 +53,7 @@ private:
     OpenMultibandUI::MultibandDisplay multibandDisplay;
     OpenMultibandUI::TransferCurveDisplay transferCurveDisplay;
     OpenMultibandUI::BandControlPanel bandControlPanel;
+    OpenMultibandUI::CreditsOverlay creditsOverlay;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(OpenMultibandDynamicsEditor)
 };
