@@ -1,61 +1,96 @@
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
-#include <algorithm>
 #include <array>
-#include "BinaryData.h"
 #include "PedagogicalLookAndFeel.h"
 
 namespace OpenMultibandUI
 {
 
 /**
- * @brief Loads `assets/don-key-audio-logo.png` and keys out its dark backdrop
- *        into smooth alpha transparency so the flat 2D mark integrates seamlessly
- *        without boxes, borders, or recoloring of the equalizer bars.
+ * @brief Draws the vector Don - Key AUDIO vertical-bar wing mark in Classic Rack Hardware colors
+ *        (#e07a3f left wing, #f2c572 center transition, #e8ecf0 right wing).
  */
-inline juce::Image loadIntegratedBrandLogo()
+inline void drawClassicDonKeyLogo(juce::Graphics& g, juce::Rectangle<float> bounds, bool withWordmark = true)
 {
-    auto raw = juce::ImageCache::getFromMemory(BinaryData::donkeyaudiologo_png,
-                                               BinaryData::donkeyaudiologo_pngSize);
-    if (!raw.isValid())
-        return {};
+    const float size = juce::jmin(bounds.getWidth(), bounds.getHeight());
+    const float cx = bounds.getCentreX();
+    const float cy = bounds.getCentreY();
 
-    auto img = raw.convertedToFormat(juce::Image::ARGB);
-    img.duplicateIfShared();
+    const float wingsH = withWordmark ? size * 0.64f : size * 0.86f;
+    const float wingsW = size * 0.78f;
+    const float wx = cx - wingsW * 0.5f;
+    const float wy = withWordmark ? (cy - size * 0.46f) : (cy - wingsH * 0.5f);
 
-    juce::Image::BitmapData data(img, juce::Image::BitmapData::readWrite);
-    for (int y = 0; y < img.getHeight(); ++y)
+    // 14 vertical equalizer bars forming the iconic Don - Key V-wings
+    struct BarSpec { float topNorm; float botNorm; };
+    static constexpr std::array<BarSpec, 14> kBars = {{
+        { 0.10f, 0.44f },
+        { 0.00f, 0.62f },
+        { 0.06f, 0.80f },
+        { 0.22f, 1.00f },
+        { 0.42f, 1.00f },
+        { 0.60f, 1.00f },
+        { 0.74f, 1.00f },
+        { 0.74f, 1.00f },
+        { 0.60f, 1.00f },
+        { 0.42f, 1.00f },
+        { 0.22f, 1.00f },
+        { 0.06f, 0.80f },
+        { 0.00f, 0.62f },
+        { 0.10f, 0.44f }
+    }};
+
+    const float step = wingsW / static_cast<float>(kBars.size());
+    const float barW = juce::jmax(1.4f, step * 0.62f);
+
+    for (size_t i = 0; i < kBars.size(); ++i)
     {
-        for (int x = 0; x < img.getWidth(); ++x)
-        {
-            auto px = data.getPixelColour(x, y);
-            const uint8_t peak = std::max({ px.getRed(), px.getGreen(), px.getBlue() });
+        const float x = wx + (static_cast<float>(i) + 0.19f) * step;
+        const float y0 = wy + kBars[i].topNorm * wingsH;
+        const float y1 = wy + kBars[i].botNorm * wingsH;
 
-            if (peak <= 24)
-            {
-                data.setPixelColour(x, y, juce::Colours::transparentBlack);
-            }
-            else if (peak < 48)
-            {
-                const float alpha = static_cast<float>(peak - 24) / 24.0f;
-                data.setPixelColour(x, y, px.withAlpha(alpha));
-            }
-        }
+        // Color progression: #e07a3f -> #f2c572 -> #e8ecf0
+        juce::Colour barCol;
+        if (i <= 3)
+            barCol = Colors::knobIndicatorAccent;
+        else if (i <= 5)
+            barCol = Colors::knobIndicatorAccent.interpolatedWith(Colors::vuBgLight, static_cast<float>(i - 3) / 3.0f);
+        else if (i <= 7)
+            barCol = Colors::vuBgLight;
+        else if (i <= 9)
+            barCol = Colors::vuBgLight.interpolatedWith(Colors::knobIndicatorMain, static_cast<float>(i - 7) / 3.0f);
+        else
+            barCol = Colors::knobIndicatorMain;
+
+        g.setColour(barCol);
+        g.fillRoundedRectangle(x, y0, barW, juce::jmax(2.0f, y1 - y0), barW * 0.35f);
     }
 
-    return img;
+    if (withWordmark)
+    {
+        const float textTop = wy + wingsH + size * 0.04f;
+        g.setColour(Colors::textPrimary);
+        g.setFont(headingFont(juce::jmax(7.0f, size * 0.17f)));
+        g.drawText("Don - Key",
+                   juce::Rectangle<float>(bounds.getX(), textTop, bounds.getWidth(), size * 0.18f),
+                   juce::Justification::centred, false);
+
+        g.setColour(Colors::vuBgLight);
+        g.setFont(technicalFont(juce::jmax(5.5f, size * 0.11f)));
+        g.drawText("AUDIO",
+                   juce::Rectangle<float>(bounds.getX(), textTop + size * 0.16f, bounds.getWidth(), size * 0.14f),
+                   juce::Justification::centred, false);
+    }
 }
 
 /**
- * @brief Flat 2D clickable brand mark with integrated background and no borders/boxes.
+ * @brief Clickable Classic Rack Hardware brand mark (wings in #e07a3f, #f2c572, #e8ecf0).
  */
 class LogoButton : public juce::Button
 {
 public:
-    LogoButton()
-        : juce::Button("Logo"),
-          logo(loadIntegratedBrandLogo())
+    LogoButton() : juce::Button("Logo")
     {
         setMouseCursor(juce::MouseCursor::PointingHandCursor);
         setTooltip("Don - Key Audio — Credits");
@@ -64,33 +99,29 @@ public:
     void paintButton(juce::Graphics& g, bool shouldDrawButtonAsHighlighted,
                      bool /*shouldDrawButtonAsDown*/) override
     {
-        if (!logo.isValid())
-            return;
+        g.saveState();
+        if (shouldDrawButtonAsHighlighted)
+            g.setOpacity(1.0f);
+        else
+            g.setOpacity(0.95f);
 
-        auto bounds = getLocalBounds().toFloat();
-        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-        g.setOpacity(shouldDrawButtonAsHighlighted ? 1.0f : 0.94f);
-        g.drawImage(logo, bounds, juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize);
+        drawClassicDonKeyLogo(g, getLocalBounds().toFloat(), true);
+        g.restoreState();
     }
-
-private:
-    juce::Image logo;
 };
 
 /**
- * @brief Modal overlay displaying Don - Key Audio branding, credits, and license details.
+ * @brief Modal overlay displaying Don - Key Audio branding, credits, and license details
+ *        in Classic Rack Hardware aesthetics.
  */
 class CreditsOverlay : public juce::Component
 {
 public:
     CreditsOverlay()
-        : logo(loadIntegratedBrandLogo())
     {
         setWantsKeyboardFocus(true);
 
         closeButton.setButtonText("CLOSE");
-        closeButton.setColour(juce::TextButton::buttonColourId, Colors::bgCard);
-        closeButton.setColour(juce::TextButton::buttonOnColourId, Colors::accentCyan);
         closeButton.setColour(juce::TextButton::textColourOffId, Colors::textPrimary);
         closeButton.onClick = [this]() { dismiss(); };
         addAndMakeVisible(closeButton);
@@ -127,64 +158,72 @@ public:
 
     void paint(juce::Graphics& g) override
     {
-        // Dimmed backdrop
-        g.fillAll(juce::Colour(0xD407090E));
+        g.fillAll(Colors::bgCanvas.withAlpha(0.84f));
 
         const auto card = cardBounds.toFloat();
-        g.setColour(Colors::bgMain);
+
+        // Outer brushed Pultec steel card
+        juce::ColourGradient chassisGrad(Colors::chassisHighlight, card.getX(), card.getY(),
+                                         Colors::chassisDarkEdge,  card.getX(), card.getBottom(), false);
+        chassisGrad.addColour(0.45, Colors::chassisPrimary);
+        g.setGradientFill(chassisGrad);
         g.fillRoundedRectangle(card, 8.0f);
 
-        // Deep #0D1017 header strip inside modal
+        g.setColour(Colors::borderDivider);
+        g.drawRoundedRectangle(card, 8.0f, 1.2f);
+
+        // 4 corner rack screws on credits card
+        const float screwOff = 14.0f;
+        drawRackScrew(g, card.getX() + screwOff,     card.getY() + screwOff, 5.2f);
+        drawRackScrew(g, card.getRight() - screwOff, card.getY() + screwOff, 5.2f);
+        drawRackScrew(g, card.getX() + screwOff,     card.getBottom() - screwOff, 5.2f);
+        drawRackScrew(g, card.getRight() - screwOff, card.getBottom() - screwOff, 5.2f);
+
+        // Recessed plaque inside modal (#16202a -> #11161d)
+        const auto plaque = cardBounds.reduced(26, 22).withTrimmedBottom(42).toFloat();
+        juce::ColourGradient plaqueGrad(Colors::panelInset, plaque.getX(), plaque.getY(),
+                                        Colors::readoutBg,  plaque.getX(), plaque.getBottom(), false);
+        g.setGradientFill(plaqueGrad);
+        g.fillRoundedRectangle(plaque, 6.0f);
+
+        g.setColour(Colors::borderDivider);
+        g.drawRoundedRectangle(plaque, 6.0f, 1.0f);
+
+        // Gradient trim fillet (#e07a3f -> #f2c572) along top of plaque
         {
-            juce::Path headerClip;
-            headerClip.addRoundedRectangle(card.getX(), card.getY(), card.getWidth(), 184.0f, 8.0f);
-            g.saveState();
-            g.reduceClipRegion(headerClip);
-            g.setColour(Colors::bgHeader);
-            g.fillRect(card.getX(), card.getY(), card.getWidth(), 184.0f);
-            g.restoreState();
+            juce::ColourGradient trimGrad(Colors::knobIndicatorAccent, plaque.getX() + 8.0f, plaque.getY(),
+                                          Colors::vuBgLight,           plaque.getRight() - 8.0f, plaque.getY(), false);
+            g.setGradientFill(trimGrad);
+            g.fillRoundedRectangle(plaque.getX() + 1.0f, plaque.getY() + 1.0f,
+                                   plaque.getWidth() - 2.0f, 3.0f, 1.5f);
         }
 
-        // 1px border around card and header divider (#2B3548)
-        g.setColour(Colors::border);
-        g.drawRoundedRectangle(card, 8.0f, 1.0f);
-        g.drawHorizontalLine(cardBounds.getY() + 184, card.getX(), card.getRight());
+        auto content = plaque.reduced(20.0f, 16.0f).toNearestInt();
 
-        auto content = cardBounds.reduced(24, 18);
+        // Classic wing logo
+        auto logoArea = content.removeFromTop(98);
+        drawClassicDonKeyLogo(g, logoArea.toFloat(), true);
 
-        // Flat 2D logo (no box or border around it)
-        const int logoSize = 112;
-        auto logoArea = content.removeFromTop(logoSize);
-        if (logo.isValid())
-        {
-            g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-            g.drawImage(logo, logoArea.toFloat(),
-                        juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize);
-        }
+        content.removeFromTop(8);
 
-        content.removeFromTop(6);
-
-        // Product Title (Montserrat Bold #F1F5F9)
+        // Plugin name (#e8ecf0) & Author (#b0beca)
         g.setColour(Colors::textPrimary);
         g.setFont(headingFont(18.0f));
         g.drawText("Don - Key Multi Comp", content.removeFromTop(24), juce::Justification::centred);
 
-        // Author line (Inter SemiBold #F97316)
-        g.setColour(Colors::accentOrange);
+        g.setColour(Colors::textSecondary);
         g.setFont(uiFont(12.5f, true));
         g.drawText("By Manuel Camargo", content.removeFromTop(18), juce::Justification::centred);
 
-        content.removeFromTop(16);
+        content.removeFromTop(10);
 
-        // Technical subtitle (#38BDF8)
-        g.setColour(Colors::accentCyan);
-        g.setFont(technicalFont(10.5f));
-        g.drawText("DON - KEY AUDIO  |  SUITE VST / AU  |  V1.0.0",
+        g.setColour(Colors::vuBgLight);
+        g.setFont(technicalFont(10.0f));
+        g.drawText("DON - KEY AUDIO  |  CLASSIC RACK HARDWARE  |  V1.0.0",
                    content.removeFromTop(18), juce::Justification::centred);
 
-        content.removeFromTop(12);
+        content.removeFromTop(10);
 
-        // Credit rows
         struct CreditRow
         {
             const char* role;
@@ -201,29 +240,30 @@ public:
 
         for (const auto& r : rows)
         {
-            auto rowArea = content.removeFromTop(23);
+            auto rowArea = content.removeFromTop(22);
             auto roleArea = rowArea.removeFromLeft(128);
 
-            g.setColour(Colors::accentCyan);
-            g.setFont(technicalFont(10.0f));
+            g.setColour(Colors::knobIndicatorAccent);
+            g.setFont(technicalFont(9.8f));
             g.drawText(r.role, roleArea, juce::Justification::centredRight);
 
             rowArea.removeFromLeft(14);
             g.setColour(Colors::textPrimary);
-            g.setFont(uiFont(12.0f));
+            g.setFont(uiFont(11.8f));
             g.drawText(r.detail, rowArea, juce::Justification::centredLeft);
         }
     }
 
     void resized() override
     {
-        cardBounds = getLocalBounds().withSizeKeepingCentre(530, 420);
-        auto btnArea = cardBounds.reduced(24, 18).removeFromBottom(28);
-        closeButton.setBounds(btnArea.withSizeKeepingCentre(108, 28));
+        const int w = juce::jmin(560, getWidth() - 40);
+        const int h = juce::jmin(430, getHeight() - 40);
+        cardBounds = getLocalBounds().withSizeKeepingCentre(w, h);
+        auto btnArea = cardBounds.reduced(26, 18).removeFromBottom(30);
+        closeButton.setBounds(btnArea.withSizeKeepingCentre(114, 30));
     }
 
 private:
-    juce::Image logo;
     juce::Rectangle<int> cardBounds;
     juce::TextButton closeButton;
 

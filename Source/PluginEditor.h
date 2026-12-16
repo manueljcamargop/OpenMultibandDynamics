@@ -30,6 +30,8 @@ private:
     juce::Label titleLabel;
     juce::Label authorLabel;
     juce::ComboBox presetBox;
+    juce::Rectangle<int> plaqueBounds;
+    juce::Point<float> pilotLedPos;
 
     juce::ToggleButton autoSpeedBtn { "AUTO SPEED" };
     juce::ToggleButton editAllRelBtn { "EDIT ALL REL" };

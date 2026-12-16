@@ -36,9 +36,9 @@ public:
             ctrl.solo.setButtonText("S");
             ctrl.bypass.setButtonText("B");
 
-            ctrl.mute.setColour(juce::ToggleButton::tickColourId, Colors::muteRed);
-            ctrl.solo.setColour(juce::ToggleButton::tickColourId, Colors::soloYellow);
-            ctrl.bypass.setColour(juce::ToggleButton::tickColourId, Colors::accentAmber);
+            ctrl.mute.setColour(juce::ToggleButton::tickColourId, Colors::vuDanger);
+            ctrl.solo.setColour(juce::ToggleButton::tickColourId, Colors::vuBgLight);
+            ctrl.bypass.setColour(juce::ToggleButton::tickColourId, Colors::knobIndicatorAccent);
 
             addAndMakeVisible(ctrl.mute);
             addAndMakeVisible(ctrl.solo);
@@ -69,29 +69,40 @@ public:
     void paint(juce::Graphics& g) override
     {
         const auto bounds = getLocalBounds().toFloat();
-        g.setColour(Colors::bgInset);
+
+        // Recessed hardware frame (#16202a) with --border-divider
+        g.setColour(Colors::panelInset);
         g.fillRoundedRectangle(bounds, 6.0f);
-        g.setColour(Colors::border);
+        g.setColour(Colors::borderDivider);
         g.drawRoundedRectangle(bounds, 6.0f, 1.0f);
 
         const auto plot = getPlotArea();
+
+        // Matte slate-graphite LCD display background (#1a2430 -> #111821)
+        {
+            juce::ColourGradient lcdGrad(juce::Colour(0xFF1A2430), plot.getX(), plot.getY(),
+                                         juce::Colour(0xFF111821), plot.getX(), plot.getBottom(), false);
+            g.setGradientFill(lcdGrad);
+            g.fillRoundedRectangle(plot, 4.0f);
+        }
+
         const float lowDb  = processor.getMeterRangeLowDb();
         const float highDb = processor.getMeterRangeHighDb();
         const bool metering = processor.isMeteringEnabled();
 
-        // Draw subtle dB grid lines (#1F2737 / #374357)
-        g.setFont(uiFont(10.0f));
+        // Draw subtle dB grid lines on matte LCD background
+        g.setFont(uiFont(10.0f, true));
         for (float db = -120.0f; db <= 12.0f; db += 12.0f)
         {
             if (db < lowDb || db > highDb)
                 continue;
             const float y = dbToY(db, plot, lowDb, highDb);
-            g.setColour(db == 0.0f ? Colors::gridSecondary : Colors::gridPrimary);
+            g.setColour(Colors::borderDivider.withAlpha(db == 0.0f ? 0.65f : 0.32f));
             g.drawHorizontalLine(static_cast<int>(y), plot.getX(), plot.getRight());
-            g.setColour(Colors::textMuted.withAlpha(0.8f));
+            g.setColour(Colors::textSecondary.withAlpha(0.82f));
             const int labelY = std::max(static_cast<int>(plot.getY()) + 2, static_cast<int>(y) - 12);
             g.drawText(juce::String(static_cast<int>(db)) + " dB",
-                       static_cast<int>(plot.getX()) + 4, labelY, 42, 12,
+                       static_cast<int>(plot.getX()) + 5, labelY, 44, 12,
                        juce::Justification::left);
         }
 
@@ -111,11 +122,13 @@ public:
             const float x1 = edgesX[static_cast<size_t>(b + 1)];
             const juce::Rectangle<float> bandRect(x0, plot.getY(), x1 - x0, plot.getHeight());
 
-            // Highlight selected band
+            // Highlight selected band subtly on LCD
             if (b == selectedBand)
             {
-                g.setColour(Colors::accentOrange.withAlpha(0.08f));
+                g.setColour(Colors::chassisPrimary.withAlpha(0.18f));
                 g.fillRect(bandRect);
+                g.setColour(Colors::knobIndicatorAccent.withAlpha(0.85f));
+                g.fillRect(x0, plot.getY(), x1 - x0, 2.5f);
             }
 
             // Metering bars
@@ -130,34 +143,34 @@ public:
                 const float outY = dbToY(outDb, plot, lowDb, highDb);
 
                 // Input meter (subtle slate)
-                g.setColour(Colors::textMuted.withAlpha(0.22f));
+                g.setColour(Colors::textSecondary.withAlpha(0.20f));
                 g.fillRect(x0 + 4.0f, inY, (x1 - x0) * 0.42f, plot.getBottom() - inY);
 
-                // Output meter (color coded: red = attenuation, green = amplification)
-                const auto outCol = (grDb < -0.2f) ? Colors::attenRed.withAlpha(0.55f)
-                                  : (grDb > 0.2f)  ? Colors::boostGreen.withAlpha(0.55f)
-                                                   : Colors::accentCyan.withAlpha(0.45f);
+                // Output / GR meter (#d93829 danger on attenuation, #f2c572 amber on boost, #4d7496 neutral)
+                const auto outCol = (grDb < -0.2f) ? Colors::vuDanger.withAlpha(0.68f)
+                                  : (grDb > 0.2f)  ? Colors::vuBgLight.withAlpha(0.58f)
+                                                   : Colors::chassisHighlight.withAlpha(0.55f);
                 g.setColour(outCol);
                 g.fillRect(x0 + (x1 - x0) * 0.5f, outY, (x1 - x0) * 0.42f, plot.getBottom() - outY);
             }
 
-            // Threshold lines (Low & High)
+            // Threshold lines (High = #e07a3f warm copper, Low = #b0beca cool steel)
             const float lowT  = *apvts.getRawParameterValue(OpenMultibandDynamicsProcessor::bandParamId(b, "low_thresh"));
             const float highT = *apvts.getRawParameterValue(OpenMultibandDynamicsProcessor::bandParamId(b, "high_thresh"));
 
             const float lowTY  = dbToY(lowT, plot, lowDb, highDb);
             const float highTY = dbToY(highT, plot, lowDb, highDb);
 
-            g.setColour(Colors::accentAmber.withAlpha(b == selectedBand ? 0.85f : 0.40f));
+            g.setColour(Colors::knobIndicatorAccent.withAlpha(b == selectedBand ? 0.90f : 0.38f));
             g.drawHorizontalLine(static_cast<int>(highTY), x0 + 2.0f, x1 - 2.0f);
-            g.setColour(Colors::accentCyan.withAlpha(b == selectedBand ? 0.85f : 0.40f));
+            g.setColour(Colors::textSecondary.withAlpha(b == selectedBand ? 0.80f : 0.34f));
             g.drawHorizontalLine(static_cast<int>(lowTY), x0 + 2.0f, x1 - 2.0f);
 
-            // Band label at top (wide-tracked technical typography)
-            g.setColour(b == selectedBand ? Colors::accentOrange : Colors::textPrimary);
-            g.setFont(technicalFont(12.5f));
+            // Band label at top
+            g.setColour(b == selectedBand ? Colors::vuBgLight : Colors::textPrimary);
+            g.setFont(technicalFont(12.0f));
             g.drawText(OpenMultibandDynamicsProcessor::kBandShortNames[static_cast<size_t>(b)],
-                       static_cast<int>(x0), static_cast<int>(plot.getY()) + 4,
+                       static_cast<int>(x0), static_cast<int>(plot.getY()) + 5,
                        static_cast<int>(x1 - x0), 18, juce::Justification::centred);
         }
 
@@ -166,17 +179,27 @@ public:
         {
             const float cx = edgesX[static_cast<size_t>(i + 1)];
             const bool active = (draggedXover == i);
-            g.setColour(active ? Colors::accentAmber : Colors::gridSecondary);
+            g.setColour(active ? Colors::knobIndicatorAccent : Colors::borderDivider.withAlpha(0.80f));
             g.drawVerticalLine(static_cast<int>(cx), plot.getY(), plot.getBottom());
 
             const float f = xovers[static_cast<size_t>(i)];
             const juce::String fStr = (f >= 1000.0f) ? juce::String(f / 1000.0f, 2) + "k"
                                                      : juce::String(static_cast<int>(f)) + " Hz";
-            g.setColour(Colors::textMuted);
-            g.setFont(uiFont(10.5f));
-            g.drawText(fStr, static_cast<int>(cx) - 26, static_cast<int>(plot.getBottom()) + 2,
+            g.setColour(Colors::textSecondary);
+            g.setFont(uiFont(10.5f, true));
+            g.drawText(fStr, static_cast<int>(cx) - 26, static_cast<int>(plot.getBottom()) + 3,
                        52, 14, juce::Justification::centred);
         }
+
+        // Subtle glass highlight across upper half + recessed border
+        {
+            juce::ColourGradient glass(juce::Colours::white.withAlpha(0.06f), plot.getX(), plot.getY(),
+                                       juce::Colours::white.withAlpha(0.0f),  plot.getX(), plot.getCentreY(), false);
+            g.setGradientFill(glass);
+            g.fillRoundedRectangle(plot.getX(), plot.getY(), plot.getWidth(), plot.getHeight() * 0.5f, 4.0f);
+        }
+        g.setColour(Colors::borderDivider);
+        g.drawRoundedRectangle(plot, 4.0f, 1.0f);
     }
 
     void mouseDown(const juce::MouseEvent& e) override

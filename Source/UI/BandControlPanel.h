@@ -31,10 +31,10 @@ public:
             k.suffix = suffixes[i];
 
             k.slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-            k.slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 70, 22);
+            k.slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 72, 22);
             k.slider.setColour(juce::Slider::textBoxTextColourId, Colors::textPrimary);
-            k.slider.setColour(juce::Slider::textBoxBackgroundColourId, Colors::bgCard);
-            k.slider.setColour(juce::Slider::textBoxOutlineColourId, Colors::border);
+            k.slider.setColour(juce::Slider::textBoxBackgroundColourId, Colors::readoutBg);
+            k.slider.setColour(juce::Slider::textBoxOutlineColourId, Colors::borderDivider);
 
             k.slider.onDragStart = [this, i]()
             {
@@ -54,7 +54,7 @@ public:
             k.label.setText(titles[i], juce::dontSendNotification);
             k.label.setJustificationType(juce::Justification::centred);
             k.label.setFont(technicalFont(10.5f));
-            k.label.setColour(juce::Label::textColourId, Colors::accentCyan);
+            k.label.setColour(juce::Label::textColourId, Colors::textPrimary);
 
             addAndMakeVisible(k.slider);
             addAndMakeVisible(k.label);
@@ -80,10 +80,14 @@ public:
     void paint(juce::Graphics& g) override
     {
         const auto bounds = getLocalBounds().toFloat();
-        g.setColour(Colors::bgPanel);
+        // Subtle recessed hardware bay on the brushed Pultec chassis
+        g.setColour(Colors::chassisDarkEdge.withAlpha(0.32f));
         g.fillRoundedRectangle(bounds, 6.0f);
-        g.setColour(Colors::border);
+        g.setColour(Colors::borderDivider);
         g.drawRoundedRectangle(bounds, 6.0f, 1.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.06f));
+        g.drawHorizontalLine(static_cast<int>(bounds.getY()) + 1,
+                             bounds.getX() + 6.0f, bounds.getRight() - 6.0f);
     }
 
     void resized() override
